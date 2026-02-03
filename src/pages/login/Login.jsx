@@ -22,14 +22,13 @@ function Login() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
 
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
+    if (errors[name] || errors.submit) {
+      setErrors((prev) => ({ ...prev, [name]: "", submit: "" }));
     }
   };
 
@@ -77,14 +76,20 @@ function Login() {
       const data = await response.json();
 
       if (!response.ok) {
-        setErrors({
-          password: data.message || "Email yoki parol noto'g'ri",
-        });
+        // --- ASOSIY MANTIQ SHU YERDA ---
+        if (response.status === 404) {
+          // Agar email topilmasa
+          setErrors({ email: "Siz hali ro'yxatdan o'tmagansiz. Iltimos, ro'yxatdan o'ting!" });
+        } else if (response.status === 401) {
+          // Agar email boru, lekin parol xato bo'lsa
+          setErrors({ password: "Sizning akkountingiz bor, lekin parol noto'g'ri!" });
+        } else {
+          setErrors({ submit: data.message || "Xatolik yuz berdi" });
+        }
         return;
       }
 
-      // ✅ MUHIM: Foydalanuvchi ma'lumotlarini saqlash
-      // Bu userId keyinchalik parolni o'zgartirish sahifasida kerak bo'ladi
+      // Muvaffaqiyatli kirilganda
       localStorage.setItem("userId", data.user.id);
       localStorage.setItem("user", JSON.stringify(data.user));
 
@@ -94,7 +99,7 @@ function Login() {
         localStorage.removeItem("rememberedEmail");
       }
 
-      alert("Muvaffaqiyatli login!");
+      alert("Sizning akkountingiz tasdiqlandi. Xush kelibsiz!");
       navigate("/dashboard");
     } catch (err) {
       setErrors({ submit: "Server bilan ulanishda xato yuz berdi" });
@@ -117,19 +122,17 @@ function Login() {
   return (
     <div>
       <Header />
-
       <div className="login-wrapper">
         <div className="login-card">
           <h1 className="title">Login</h1>
 
           {errors.submit && (
-            <p className="error-text" style={{ color: "red", textAlign: "center" }}>
+            <p className="error-text" style={{ color: "red", textAlign: "center", marginBottom: "10px" }}>
               {errors.submit}
             </p>
           )}
 
           <form onSubmit={handleSubmit}>
-            {/* EMAIL */}
             <div className="form-group">
               <label>Email</label>
               <div className={`input-box ${errors.email ? "error" : ""}`}>
@@ -142,10 +145,17 @@ function Login() {
                   onChange={handleChange}
                 />
               </div>
-              {errors.email && <span className="error-text">{errors.email}</span>}
+              {errors.email && <span className="error-text" style={{color: 'red', fontSize: '12px'}}>{errors.email}</span>}
+              {/* Agar ro'yxatdan o'tmagan bo'lsa, Registerga havola chiqarish */}
+              {errors.email?.includes("ro'yxatdan o'tmagansiz") && (
+                <div style={{marginTop: '5px'}}>
+                   <span onClick={() => navigate("/signup")} style={{color: 'blue', cursor: 'pointer', fontSize: '12px', textDecoration: 'underline'}}>
+                     Hozir ro'yxatdan o'tish
+                   </span>
+                </div>
+              )}
             </div>
 
-            {/* PASSWORD */}
             <div className="form-group">
               <label>Password</label>
               <div className={`input-box ${errors.password ? "error" : ""}`}>
@@ -162,7 +172,7 @@ function Login() {
                 </span>
               </div>
               {errors.password && (
-                <span className="error-text">{errors.password}</span>
+                <span className="error-text" style={{color: 'red', fontSize: '12px'}}>{errors.password}</span>
               )}
             </div>
 
@@ -176,8 +186,6 @@ function Login() {
                 />
                 Remember me
               </label>
-
-              {/* ✅ Forgot password bosilganda /forget sahifasiga o'tadi */}
               <span className="forgot" onClick={() => navigate("/forget")}>
                 Forgot password?
               </span>
@@ -190,11 +198,10 @@ function Login() {
 
           <p className="footer">
             Have no account?{" "}
-            <span onClick={() => navigate("/register")}>Register</span>
+            <span onClick={() => navigate("/signup")} style={{cursor: "pointer", color: "blue"}}>Register</span>
           </p>
         </div>
       </div>
-
       <Footer />
     </div>
   );

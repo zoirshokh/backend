@@ -17,9 +17,6 @@ const Forget = () => {
           <input type="email" placeholder="Email" />
         </div>
 
-        <button className="forget-btn send">
-          Send password
-        </button>
 
         <button onClick={() => navigate("/kod")} className="forget-btn next">
           Next
